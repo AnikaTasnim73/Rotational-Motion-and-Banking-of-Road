@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rotational motion lab</title>
+<meta name="claude:search" content="An interactive physics classroom simulation with two tabs. One shows a car or a bicycle going round a banked curve in 3D with a live free-body diagram, a speed scale and skidding. The other spins a rod, disc, cylinder, rectangular plate, solid sphere, hollow sphere and ring under a torque to compare moment of inertia. One-screen layout in road-sign blue and white with sliders.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14161a);--ink:light-dark(#1b1d21,#f1f1ee);--soft:light-dark(#565b63,#b4b8bf);--line:light-dark(#d5d7da,#3a3e45);--field:light-dark(#f3f3f1,#1f2227);
+--blue:light-dark(#0b56a8,#0d4f97);--act:light-dark(#0b56a8,#6fb1f5);--safe:light-dark(#cfe3f8,#1c4470);--safe2:light-dark(#a9cdf2,#275c94);--bad:light-dark(#f7c9c4,#6b2723);
+--W:light-dark(#d3261f,#ff7a70);--N:light-dark(#0b56a8,#6fb1f5);--f:light-dark(#b85c00,#ffa53d);--F:light-dark(#0a7a4c,#4fd39a);--earth:light-dark(#dcd6c8,#34322d);--road:light-dark(#3a3d42,#5a5e66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.35 Overpass,"Segoe UI",Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--f);outline-offset:2px}
+[hidden]{display:none!important}
+sub,sup{font-size:.7em;line-height:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff;display:flex;align-items:center;gap:8px 24px;padding:0 16px;flex:none;min-height:50px;flex-wrap:wrap}
+h1{font-size:21px;font-weight:800;margin:0;line-height:1.05;padding-top:3px}
+nav{display:flex;align-self:stretch;gap:4px}
+nav button{background:none;border:0;color:#fff;font-weight:700;font-size:16px;padding:4px 16px 0;min-height:44px;border-bottom:4px solid transparent}
+nav button[aria-selected=true]{background:#fff;color:#0b56a8;border-bottom-color:#fff}
+#full{margin-left:auto;background:none;border:1.5px solid #ffffff99;border-radius:6px;color:#fff;font-weight:600;padding:5px 14px 3px;min-height:34px}
+</style>
+<header>
+  <h1>Rotational motion lab</h1>
+  <nav role="tablist" aria-label="Simulation">
+    <button role="tab" id="tab-banking" aria-controls="banking" aria-selected="true">Banking of roads</button>
+    <button role="tab" id="tab-inertia" aria-controls="inertia" aria-selected="false">Moment of inertia</button>
+  </nav>
+  <button id="full">Full screen</button>
+</header>
+
+<style>
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,380px)}
+.stage{display:flex;flex-direction:column;min-height:0}
+.views{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+.view{position:relative;overflow:hidden;min-height:0;touch-action:pan-y}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.view canvas:active{cursor:grabbing}
+#road3d{background:linear-gradient(light-dark(#7fbdeb,#10233d),light-dark(#e3f1fb,#3b5878) 55%)}
+.tag{position:absolute;left:0;top:0;pointer-events:none;font-weight:800;font-size:15px;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff;color:#1b1d21;will-change:transform}
+.say{position:absolute;left:12px;top:12px;right:12px;display:flex;pointer-events:none}
+.say p{margin:0;background:var(--bg);padding:9px 14px 6px;border-radius:6px;font-weight:700;font-size:16px;max-width:52ch}
+.say p.bad{background:#c4231c;color:#fff}
+.cams{position:absolute;left:12px;bottom:12px;display:flex;gap:6px}
+.cams button{background:var(--bg);border:0;border-radius:6px;padding:7px 12px 4px;font-weight:600;font-size:14px;min-height:34px}
+.cams button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#fbd{width:100%;height:100%;display:block;position:absolute;inset:0;font-weight:700}
+.strip{flex:none;border-top:1px solid var(--line);padding:10px 16px 10px}
+.side{border-left:1px solid var(--line);background:var(--field);padding:12px 16px;display:flex;flex-direction:column;gap:clamp(6px,1.5vh,16px);min-height:0;overflow:auto}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border:1.5px solid var(--act);border-radius:7px;overflow:hidden;flex:none}
+.seg button{border:0;background:none;font-weight:700;padding:8px 6px 5px;min-height:38px;color:var(--act)}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.pick{display:grid;gap:2px;flex:none}
+.pick span{font-weight:600;font-size:14px}
+select{width:100%;min-height:36px;padding:6px 8px 3px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);font-weight:600}
+.ctls{display:grid;gap:clamp(4px,1.2vh,14px);flex:none}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) 74px 42px;align-items:center;column-gap:6px}
+.ctl label{font-weight:600}
+.ctl input[type=number]{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:5px;padding:4px 5px 1px;text-align:right;font-weight:700;font-size:15px;appearance:textfield;-moz-appearance:textfield}
+.ctl input::-webkit-inner-spin-button{appearance:none;margin:0}
+.ctl i{font-style:normal;color:var(--soft);font-size:14px}
+.ctl input[type=range]{grid-column:1/-1}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:22px;background:none;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--act) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:5px;border-radius:3px;background:var(--act)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--act);border:3px solid var(--field);margin-top:-6.5px;box-shadow:0 0 0 1.5px var(--act)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--act);border:3px solid var(--field);box-shadow:0 0 0 1.5px var(--act)}
+.checks{display:flex;flex-wrap:wrap;gap:4px 16px;flex:none}
+.checks label{display:flex;gap:7px;align-items:center;font-weight:600;font-size:14px;cursor:pointer;min-height:26px}
+.checks input{width:17px;height:17px;margin:0 0 3px;accent-color:var(--blue)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
+.acts button{border:1.5px solid var(--act);border-radius:7px;background:var(--bg);color:var(--act);font-weight:700;padding:7px 8px 4px;min-height:38px}
+.acts button:first-child{background:var(--blue);color:#fff;border-color:var(--blue)}
+.work{margin-top:auto;border-top:1px solid var(--line);padding-top:8px;display:grid;gap:clamp(3px,1vh,10px);font-size:15px;flex:none}
+.work div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.work b{white-space:nowrap;font-size:16px}
+.eq{white-space:nowrap}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.12;font-size:.86em;margin:0 2px}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.fr>span:last-child{padding:2px 3px 0}
+.rt{border-top:1.5px solid currentColor;padding:3px 2px 0;margin-left:14px;display:inline-block;position:relative;vertical-align:middle}.rt svg{position:absolute;left:-12px;top:-1.5px;width:12px;height:calc(100% + 1.5px)}.rt path{fill:none;stroke:currentColor;stroke-width:1.5;vector-effect:non-scaling-stroke}
+</style>
+<main id="banking" role="tabpanel" aria-labelledby="tab-banking">
+  <div class="stage">
+    <div class="views">
+      <div class="view" id="road3d">
+        <div class="say"><p id="verdict" role="status"></p></div>
+        <div class="cams"><button id="cam-over" aria-pressed="true">Whole track</button><button id="cam-chase" aria-pressed="false">Follow</button></div>
+      </div>
+      <div class="view"><svg id="fbd" role="img" aria-label="Forces on the vehicle, seen from behind"></svg></div>
+    </div>
+    <style>
+    .speed{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;align-items:center}
+    .speed label{font-weight:700;font-size:14px}
+    .speed output{font-size:26px;font-weight:800;line-height:1;white-space:nowrap;display:block;min-width:7.2em}
+    .speed output small{font-size:15px;font-weight:600;color:var(--soft)}
+    .gauge{position:relative;height:42px}
+    #zones{position:absolute;inset:4px 12px;border-radius:6px;overflow:hidden;background:var(--safe)}
+    #zones div{position:absolute;top:0;bottom:0;display:grid;place-items:center;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;padding-top:3px}
+    .gauge input{position:absolute;inset:0;height:100%}
+    .gauge input::-webkit-slider-runnable-track{background:none;height:42px}
+    .gauge input::-moz-range-track,.gauge input::-moz-range-progress{background:none}
+    .gauge input::-webkit-slider-thumb{width:24px;height:42px;margin:0;border-radius:7px;background:var(--ink);border:9px solid var(--ink);box-shadow:0 0 0 2px var(--bg);background-clip:padding-box}
+    .gauge input::-moz-range-thumb{width:6px;height:24px;border-radius:7px;background:var(--ink);border:9px solid var(--ink);box-shadow:0 0 0 2px var(--bg)}
+    .reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:4px 14px;margin:9px 0 0}
+    .reads div{display:flex;flex-direction:column;justify-content:flex-end}
+    .reads dt{font-size:13.5px;color:var(--soft);line-height:1.15}
+    .reads dd{margin:0;font-size:19px;font-weight:800;line-height:1.25;white-space:nowrap}
+    .reads dd small{font-weight:600;font-size:14px}
+    </style>
+    <div class="strip">
+      <div class="speed">
+        <div><label for="b-v">Speed</label><output id="vout" for="b-v"></output></div>
+        <div class="gauge"><div id="zones"></div><input type="range" id="b-v"></div>
+      </div>
+      <dl class="reads" id="breads"></dl>
+    </div>
+  </div>
+  <aside class="side">
+    <div class="seg" role="group" aria-label="Vehicle"><button id="veh-car">Car</button><button id="veh-cyc">Cycle</button></div>
+    <label class="pick" for="b-set"><span>Ready-made example</span><select id="b-set" aria-label="Ready-made example"></select></label>
+    <div class="ctls" id="bctls"></div>
+    <div class="checks"><label><input type="checkbox" id="b-forces">Forces in 3D</label><label><input type="checkbox" id="b-comp">Components of N</label></div>
+    <div class="acts"><button id="b-play">Pause</button><button id="b-reset">Reset</button></div>
+    <div class="work" id="bwork"></div>
+  </aside>
+</main>
+
+<style>
+.shapes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border-bottom:1px solid var(--line);flex:none}
+.shapes button{background:none;border:0;border-right:1px solid var(--line);padding:7px 4px 4px;font-weight:600;font-size:14px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px}
+.shapes svg{width:34px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.shapes button[aria-pressed=true]{background:var(--blue);color:#fff}
+#body3d{flex:1;background:light-dark(#1561b5,#0d3c70)}
+#body3d .tag{color:#fff;text-shadow:0 1px 3px #06264d,0 0 4px #06264d}
+#body3d .say p{max-width:66ch;background:light-dark(#0a458a,#072a50);color:#fff}
+.law{display:grid;grid-template-columns:minmax(250px,1.15fr) minmax(270px,1.1fr) minmax(210px,1fr);gap:18px;align-items:stretch;height:146px}
+.law>div:first-child{display:flex;flex-direction:column;justify-content:space-between}
+#mform{font-size:21px;font-weight:700;line-height:1.2;white-space:nowrap}
+#msub{font-size:15px;white-space:nowrap}
+#mval{font-size:29px;font-weight:800;line-height:1;white-space:nowrap}
+#mpar{font-size:13.5px;color:var(--soft);line-height:1.2}
+#mreads{margin:0;grid-template-columns:auto auto;align-content:space-between;gap:2px 14px}#mreads dt{white-space:nowrap}
+#graph{width:100%;height:146px;display:block;font-size:13px}
+#cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));height:166px;padding:8px 0;border-top:1px solid var(--line);flex:none}
+#cols div{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 5px;line-height:1.2}
+#cols b{font-size:15px;line-height:1.1}
+#cols .bar{flex:1;width:56%;display:flex;align-items:flex-end;margin:4px 0 4px}
+#cols .bar i{display:block;width:100%;background:var(--act);border-radius:3px 3px 0 0;min-height:3px}
+#cols strong{font-size:16px;font-weight:800;white-space:nowrap}
+#cols span{font-size:13.5px;color:var(--soft);white-space:nowrap}
+.note{margin:0;font-size:14px;color:var(--soft)}
+@media(max-width:900px){
+ body{overflow:auto;height:auto;min-height:100%}
+ main{grid-template-columns:minmax(0,1fr)}
+ .side{border-left:0;border-top:1px solid var(--line);overflow:visible}
+ .views,#body3d{height:46vh;min-height:300px;flex:none}
+ .ctls{grid-template-columns:1fr 1fr;column-gap:22px}
+ .law{height:auto;grid-template-columns:1fr 1fr}.law>div:first-child{gap:6px}.law>#graph{grid-column:1/-1}
+ h1{width:100%;padding-top:10px}#full{display:none}
+}
+@media(min-width:901px) and (max-width:1180px){.law{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.law #graph{display:none}}
+#road3d .tag{background:#ffffffd9;border-radius:4px;padding:3px 5px 0;line-height:1.1;text-shadow:none}
+@media(max-width:560px){
+ .views{grid-template-columns:minmax(0,1fr);height:auto}.view{height:300px}
+ .ctls,.law{grid-template-columns:minmax(0,1fr)}.shapes{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .speed{grid-template-columns:minmax(0,1fr)}nav{width:100%}nav button{flex:1;padding-inline:4px}
+ #cols{height:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 0}#cols .bar{height:50px;flex:none}
+}
+@media(min-width:901px) and (max-height:612px){
+ .pick span{display:none}.work{font-size:14px;padding-top:5px;gap:2px}.side{gap:6px}
+ .shapes svg{height:20px}.law,#graph{height:128px}#mform{font-size:19px}#mval{font-size:25px}.side{padding-block:8px}.strip{padding-block:7px}.reads{margin-top:5px}
+ .ctl input[type=range]{height:18px}.seg button,.acts button{min-height:33px;padding-block:5px 2px}select{min-height:32px}header{min-height:44px}nav button{min-height:40px}#cols{height:140px}
+}
+</style>
+<main id="inertia" role="tabpanel" aria-labelledby="tab-inertia" hidden>
+  <div class="stage">
+    <div class="shapes" id="shapes" role="group" aria-label="Body"></div>
+    <div class="view" id="body3d"><div class="say"><p id="mstate" role="status"></p></div></div>
+    <div class="strip" id="single"><div class="law">
+      <div><div id="mform"></div><div id="msub"></div><div id="mval"></div><div id="mpar"></div></div>
+      <dl class="reads" id="mreads"></dl>
+      <svg id="graph" role="img" aria-label="Graph of angular velocity against time"></svg>
+    </div></div>
+    <div id="cols" hidden></div>
+  </div>
+  <aside class="side">
+    <label class="pick" for="m-axis" id="axispick"><span>Axis of rotation</span><select id="m-axis" aria-label="Axis of rotation"></select></label>
+    <p class="note" id="cnote" hidden>Every body has the same mass, the same size and the same torque, and turns about its central axis. The rod is 2R long, the plate is 2R by R, and the ring has R<sub>1</sub> = 0.8R. The hollow sphere is drawn cut open.</p>
+    <div class="ctls" id="mctls"></div>
+    <div class="checks" id="mchecks"><label><input type="checkbox" id="m-pts">Show the mass as particles</label></div>
+    <div class="acts"><button id="m-play">Pause</button><button id="m-restart">Start from rest</button></div>
+    <div class="work" id="mwork"></div>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), T3=self.THREE, G=9.8, PI=Math.PI, D=PI/180;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), lerp=(a,b,t)=>a+(b-a)*t;
+const fx=(x,n=1)=>x.toFixed(n), sig=x=>x===0?'0':x>=100?x.toFixed(0):x>=10?x.toFixed(1):x>=1?x.toFixed(2):x.toFixed(3);
+const fr=(a,b)=>`<span class="fr"><span>${a}</span><span>${b}</span></span>`, rt=x=>`<span class="rt"><svg viewBox="0 0 12 20" preserveAspectRatio="none" aria-label="square root of"><path d="M0 12l3-2 4 9 4.5-18.2H12"/></svg>${x}</span>`;
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+
+/* ---------- state ---------- */
+const S={tab:'banking',veh:'car',set:'1',car:{v:15,r:60,th:20,mu:.4,m:1200},cyc:{v:8,r:15,th:0,mu:.7,m:80},forces:true,comp:true,cam:'over',
+ play:!matchMedia('(prefers-reduced-motion:reduce)').matches,
+ shape:'ring',M:4,tau:2,cmpR:.6,pts:false,ax:{},dim:{rod:{L:1.4},disc:{R:.6},cyl:{R:.35,L:1.2},plate:{a:1.2,b:.8},ssph:{R:.6},hsph:{R:.6},ring:{R1:.4,R2:.6}}};
+
+/* ---------- physics: banking ----------
+   f > 0 : friction acts down the slope (towards the centre)
+   f < 0 : friction acts up the slope                         */
+const LIM={car:{v:[0,50,.5],r:[20,200,5],th:[0,45,1],mu:[0,1,.05],m:[600,2500,50]},cyc:{v:[0,20,.2],r:[5,50,1],th:[0,45,1],mu:[0,1,.05],m:[50,120,5]}};
+function bank(q){
+  const t=Math.tan(q.th*D),c=Math.cos(q.th*D),s=Math.sin(q.th*D),ac=q.v*q.v/q.r;
+  const N=q.m*(G*c+ac*s), need=q.m*(ac*c-G*s), lim=q.mu*N, e=1e-9*q.m*G+1e-6;
+  const out=need>lim+e?1:need<-lim-e?-1:0, f=clamp(need,-lim,lim);
+  const v0=Math.sqrt(q.r*G*t), den=1-q.mu*t;
+  return {N,f,need,lim,out,v0,ac,mg:q.m*G,Fc:q.m*ac,Fnet:N*s+f*c,
+    vmax:den<=1e-9?Infinity:Math.sqrt(q.r*G*(q.mu+t)/den), vmin:t>q.mu?Math.sqrt(q.r*G*(t-q.mu)/(1+q.mu*t)):0,
+    lean:Math.atan(ac/G)/D, as:(need-f)/q.m};
+}
+const SETS={car:[['Flat road, no banking',{v:12,r:50,th:0,mu:.5,m:1200}],['Banked highway bend',{v:15,r:60,th:20,mu:.4,m:1200}],['Design speed, no friction at all',{v:14.5,r:60,th:20,mu:0,m:1200}],['Too fast on a wet flat road',{v:18,r:60,th:0,mu:.3,m:1200}],['Too slow on an icy steep bank',{v:8,r:60,th:30,mu:.1,m:1200}],['Racing oval',{v:45,r:200,th:31,mu:.8,m:1000}]],
+ cyc:[['Flat street corner',{v:8,r:15,th:0,mu:.7,m:80}],['Velodrome track',{v:15,r:25,th:42,mu:.5,m:80}],['Gentle bank at design speed',{v:7.2,r:20,th:15,mu:.5,m:80}],['Wet corner, too fast',{v:9,r:15,th:0,mu:.3,m:80}],['Stopping on a steep track',{v:3,r:25,th:42,mu:.5,m:80}]]};
+const fmtF=x=>S.veh==='car'?fx(Math.abs(x)/1000,2)+' <small>kN</small>':fx(Math.abs(x),0)+' <small>N</small>';
+
+/* ---------- physics: inertia ---------- */
+const TARGET=12;
+const SH={
+ rod:{n:'Rod',I:'<path d="M3 17 31 9"/><path d="M17 2v22" stroke-dasharray="3 3"/>',d:{L:['Length L',.4,2]},ax:[
+  ['Centre, perpendicular to the rod',(M,d)=>M*d.L**2/12,v=>`${fr(1,12)}${v.x}${v.M}${v.x}${v.L}²`],
+  ['One end, perpendicular to the rod',(M,d)=>M*d.L**2/3,v=>`${fr(1,3)}${v.x}${v.M}${v.x}${v.L}²`,d=>d.L/2]]},
+ disc:{n:'Disc',I:'<ellipse cx="17" cy="15" rx="14" ry="6"/><path d="M17 2v13" stroke-dasharray="3 3"/>',d:{R:['Radius R',.3,1]},ax:[
+  ['Central axis of the disc',(M,d)=>M*d.R**2/2,v=>`${fr(1,2)}${v.x}${v.M}${v.x}${v.R}²`],
+  ['Along a diameter',(M,d)=>M*d.R**2/4,v=>`${fr(1,4)}${v.x}${v.M}${v.x}${v.R}²`],
+  ['Tangent to the disc, in its plane',(M,d)=>1.25*M*d.R**2,v=>`${fr(5,4)}${v.x}${v.M}${v.x}${v.R}²`,d=>d.R]]},
+ cyl:{n:'Cylinder',I:'<ellipse cx="17" cy="6" rx="8" ry="3.5"/><path d="M9 6v14c0 4.6 16 4.6 16 0V6"/>',d:{R:['Radius R',.2,.8],L:['Length L',.4,2]},ax:[
+  ['Its own (long) axis',(M,d)=>M*d.R**2/2,v=>`${fr(1,2)}${v.x}${v.M}${v.x}${v.R}²`],
+  ['Centre, perpendicular to length',(M,d)=>M*(d.R**2/4+d.L**2/12),v=>`${v.M}${v.x}(${fr(v.R+'²',4)} + ${fr(v.L+'²',12)})`],
+  ['One end, perpendicular to length',(M,d)=>M*(d.R**2/4+d.L**2/3),v=>`${v.M}${v.x}(${fr(v.R+'²',4)} + ${fr(v.L+'²',3)})`,d=>d.L/2]]},
+ plate:{n:'Rectangle',I:'<path d="M10 7h22l-8 13H2z"/>',d:{a:['Length a',.4,2],b:['Width b',.4,2]},ax:[
+  ['Centre, perpendicular to plate',(M,d)=>M*(d.a**2+d.b**2)/12,v=>`${fr(1,12)}${v.x}${v.M}${v.x}(${v.a}² + ${v.b}²)`],
+  ['Centre, parallel to side b',(M,d)=>M*d.a**2/12,v=>`${fr(1,12)}${v.x}${v.M}${v.x}${v.a}²`],
+  ['Centre, parallel to side a',(M,d)=>M*d.b**2/12,v=>`${fr(1,12)}${v.x}${v.M}${v.x}${v.b}²`]]},
+ ssph:{n:'Solid sphere',I:'<circle cx="17" cy="13" r="11" fill="currentColor" fill-opacity=".35"/><path d="M6 13c4 4 18 4 22 0"/>',d:{R:['Radius R',.3,1]},ax:[
+  ['Along a diameter',(M,d)=>.4*M*d.R**2,v=>`${fr(2,5)}${v.x}${v.M}${v.x}${v.R}²`],
+  ['Tangent to the surface',(M,d)=>1.4*M*d.R**2,v=>`${fr(7,5)}${v.x}${v.M}${v.x}${v.R}²`,d=>d.R]]},
+ hsph:{n:'Hollow sphere',I:'<circle cx="17" cy="13" r="11"/><circle cx="17" cy="13" r="7.5" stroke-dasharray="3 2.5"/>',d:{R:['Radius R',.3,1]},ax:[
+  ['Along a diameter',(M,d)=>2/3*M*d.R**2,v=>`${fr(2,3)}${v.x}${v.M}${v.x}${v.R}²`],
+  ['Tangent to the surface',(M,d)=>5/3*M*d.R**2,v=>`${fr(5,3)}${v.x}${v.M}${v.x}${v.R}²`,d=>d.R]]},
+ ring:{n:'Ring',I:'<ellipse cx="17" cy="13" rx="15" ry="9"/><ellipse cx="17" cy="13" rx="8" ry="4.2"/>',d:{R1:['Internal radius R<sub>1</sub>',0,.95],R2:['External radius R<sub>2</sub>',.3,1]},ax:[
+  ['Central axis of the ring',(M,d)=>M*(d.R1**2+d.R2**2)/2,v=>`${fr(1,2)}${v.x}${v.M}${v.x}(${v.R1}² + ${v.R2}²)`],
+  ['Along a diameter',(M,d)=>M*(d.R1**2+d.R2**2)/4,v=>`${fr(1,4)}${v.x}${v.M}${v.x}(${v.R1}² + ${v.R2}²)`],
+  ['Outer rim, perpendicular to ring',(M,d)=>M*(d.R1**2+d.R2**2)/2+M*d.R2**2,v=>`${fr(1,2)}${v.x}${v.M}${v.x}(${v.R1}² + ${v.R2}²) + ${v.M}${v.x}${v.R2}²`,d=>d.R2]]}
+};
+const SYM={M:'M',L:'L',R:'R',a:'a',b:'b',R1:'R<sub>1</sub>',R2:'R<sub>2</sub>',x:' '};
+const CMP=['rod','ssph','plate','disc','cyl','hsph','ring'];
+const cmpDim=(s,R)=>({rod:{L:2*R},ssph:{R},plate:{a:2*R,b:R},disc:{R},cyl:{R,L:1.3*R},hsph:{R},ring:{R1:.8*R,R2:R}})[s];
+const CO={rod:'1/3',ssph:'2/5',plate:'5/12',disc:'1/2',cyl:'1/2',hsph:'2/3',ring:'0.82'};
+const axisOf=s=>S.ax[s]||0;
+const inertia=(s,k,M,d)=>SH[s].ax[k][1](M,d);
+
+/* ---------- small controls ---------- */
+function ctls(box,list){
+  box.innerHTML=list.map(c=>`<div class="ctl"><label for="${c.id}">${c.n}</label><input type="number" id="${c.id}-n" aria-label="${c.n.replace(/<[^>]+>/g,'')}, value" min="${c.lo}" max="${c.hi}" step="any"><i>${c.u}</i><input type="range" id="${c.id}" min="${c.lo}" max="${c.hi}" step="${c.st}"></div>`).join('');
+  const show=skip=>list.forEach(c=>{const r=$(c.id),n=$(c.id+'-n'),v=c.get();r.value=v;r.style.setProperty('--p',(v-c.lo)/(c.hi-c.lo)*100+'%');if(n!==skip)n.value=+v.toFixed(3)});
+  list.forEach(c=>{
+    $(c.id).oninput=e=>{c.set(+e.target.value);show();c.on()};
+    const n=$(c.id+'-n');
+    n.oninput=()=>{const v=parseFloat(n.value);if(v>=c.lo&&v<=c.hi){c.set(v);show(n);c.on()}};
+    n.onchange=()=>{const v=parseFloat(n.value);if(!isNaN(v))c.set(clamp(v,c.lo,c.hi));show();c.on()};
+  });
+  show();
+}
+
+/* ---------- banking: panel, gauge, diagram ---------- */
+let B=bank(S.car);
+const run={a:-.6,s:0,vs:0,mode:'on',t:0,fall:0,p:null,vel:null,yaw:0};
+function backOnTrack(){Object.assign(run,{s:0,vs:0,mode:'on',t:0,fall:0,yaw:0})}
+function bankPanel(){
+  const L=LIM[S.veh],mk=(k,n,u)=>({id:'b-'+k,n,u,lo:L[k][0],hi:L[k][1],st:L[k][2],get:()=>S[S.veh][k],set:x=>S[S.veh][k]=x,on:()=>{S.set='';$('b-set').value='';bankDraw()}});
+  ctls($('bctls'),[mk('r','Radius of curve r','m'),mk('th','Banking angle θ','deg'),mk('mu','Friction coefficient μ',''),mk('m',S.veh==='car'?'Mass of car m':'Mass, cycle + rider m','kg')]);
+  $('b-set').innerHTML='<option value="" hidden>My own values</option>'+SETS[S.veh].map((x,i)=>`<option value="${i}">${x[0]}</option>`).join('');$('b-set').value=S.set;
+  $('veh-car').ariaPressed=S.veh==='car';$('veh-cyc').ariaPressed=S.veh==='cyc';
+  Object.assign($('b-v'),{min:0,max:L.v[1],step:L.v[2]});
+  $('b-forces').checked=S.forces;$('b-comp').checked=S.comp;
+  bankDraw();
+}
+function bankDraw(){
+  const q=S[S.veh],L=LIM[S.veh];B=bank(q);
+  if(run.mode!=='on'&&!B.out)backOnTrack();
+  $('b-v').value=q.v;$('vout').innerHTML=`${fx(q.v)} <small>m/s, ${fx(q.v*3.6,0)} km/h</small>`;
+  const V=L.v[1],pc=x=>clamp(x/V*100,0,100),z=[[0,B.vmin,'--bad','Slides down'],[B.vmin,B.v0,'--safe','Safe, friction up the slope'],[B.v0,B.vmax,'--safe2',q.th?'Safe, friction down the slope':'Safe, friction towards the centre'],[B.vmax,V,'--bad','Skids outwards']];
+  const gw=$('zones').clientWidth||600;
+  $('zones').innerHTML=z.map(([a,b,c,t])=>{const w=pc(b)-pc(a),px=w*gw/100;if(w<=0)return'';let pad='';const h=(pc(q.v)-pc(a))*gw/100;if(h>-14&&h<px+14)pad=h>px/2?`padding-right:${clamp(px-h+16,0,px)}px`:`padding-left:${clamp(h+16,0,px)}px`;const room=pad?Math.max(h,px-h)-18:px;
+    const t2=room>t.length*7.4+10?t:t.startsWith('Safe')?(room>44?'Safe':''):room>t.length*7?t:'';return `<div style="left:${pc(a)}%;width:${w}%;background:var(${c});${pad}">${t2}</div>`}).join('')+(q.th&&B.v0<V?`<div style="left:calc(${pc(B.v0)}% - 1.5px);width:3px;background:var(--ink)"></div>`:'');
+  const grip=B.lim>0?Math.abs(B.need)/B.lim*100:Math.abs(B.need)<.005*B.mg?0:Infinity, dir=Math.abs(B.f)<.004*B.mg?'none needed':B.f>0?(q.th?'down the slope':'towards centre'):'up the slope';
+  const cells=[['Centripetal force needed, mv²/r',fmtF(B.Fc),'--F'],['Normal force N',fmtF(B.N),'--N'],[`Friction f, ${dir}`,fmtF(B.f),'--f'],['Weight mg',fmtF(B.mg),'--W'],['Grip used, f/μN',isFinite(grip)?(grip>100?'over 100':fx(grip,0))+' <small>%</small>':'no grip','--ink'],S.veh==='cyc'?['Lean from vertical φ',fx(B.lean)+'°','--ink']:['Time for one lap',q.v?fx(2*PI*q.r/q.v)+' <small>s</small>':'at rest','--ink']];
+  $('breads').innerHTML=cells.map(c=>`<div><dt>${c[0]}</dt><dd style="color:var(${c[2]})">${c[1]}</dd></div>`).join('');
+  const w=[[`<span class="eq">Design speed v<sub>0</sub> = ${rt('rg tan θ')}</span>`,fx(B.v0)+' m/s'],
+   [`<span class="eq">v<sub>max</sub> = ${rt(fr('rg(tan θ + μ)','1 − μ tan θ'))}</span>`,isFinite(B.vmax)?fx(B.vmax)+' m/s':'no limit'],
+   S.veh==='cyc'?[`<span class="eq">Lean: tan φ = ${fr('v²','rg')}</span>`,'φ = '+fx(B.lean)+'°']:[`<span class="eq">v<sub>min</sub> = ${rt(fr('rg(tan θ − μ)','1 + μ tan θ'))}</span>`,B.vmin?fx(B.vmin)+' m/s':'can stop']];
+  $('bwork').innerHTML=w.map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join('');
+  verdict();fbd();
+}
+let lastV='';
+function verdict(){
+  const q=S[S.veh],car=S.veh==='car',who=car?'car':'cycle';let t,bad=false;
+  if(run.mode==='off'||B.out){bad=true;t=B.out>0?`Too fast. Friction cannot supply enough centripetal force, so the ${who} skids outwards.`:`Too slow for this bank. The ${who} slides down towards the centre.`}
+  else if(!q.v)t=`At rest. ${q.th?'Friction alone stops the '+who+' sliding down.':'No centripetal force is needed.'}`;
+  else if(q.th&&Math.abs(B.f)<.012*B.mg)t=`Design speed. The normal force alone turns the ${who}, so no friction is needed.`;
+  else if(!q.th)t=car?'Safe. On a flat road, friction alone turns the car.':`Safe. The rider leans ${fx(B.lean,0)}° and friction turns the cycle.`;
+  else t=B.f>0?`Safe. Faster than the design speed, so friction acts down the slope.`:`Safe. Slower than the design speed, so friction acts up the slope.`;
+  if(t!==lastV){lastV=t;$('verdict').textContent=t;$('verdict').className=bad?'bad':''}
+}
+const CAR2='<rect x="-50" y="-26" width="20" height="26" rx="5" fill="#17181b"/><rect x="30" y="-26" width="20" height="26" rx="5" fill="#17181b"/><path d="M-56-20q-3-28 7-33l12-26q3-6 10-6h54q7 0 10 6l12 26q10 5 7 33-1 6-7 6h-98q-6 0-7-6z" fill="#e8e9ea" stroke="#7d8187" stroke-width="1.5"/><path d="M-37-53-28-75q1-4 6-4h44q5 0 6 4l9 22z" fill="#33434f"/><path d="M-14-79-22-53h12l9-26z" fill="#5b7182"/><rect x="-54" y="-48" width="19" height="9" rx="3" fill="#c4231c"/><rect x="35" y="-48" width="19" height="9" rx="3" fill="#c4231c"/><rect x="-16" y="-42" width="32" height="11" rx="1.5" fill="#fff" stroke="#7d8187"/><path d="M-54-26h108" stroke="#9a9ea4" stroke-width="2"/>';
+const CYC2='<rect x="-3.5" y="-44" width="7" height="44" rx="3.5" fill="#17181b"/><path d="M0-40v-26" stroke="#8a8e94" stroke-width="4"/><path d="M-6-64q-10 22-9 46M6-64q10 20 8 34" stroke="#23272e" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M-20-10h9M10-25h9" stroke="#17181b" stroke-width="6" stroke-linecap="round"/><path d="M-26-74h52" stroke="#17181b" stroke-width="4" stroke-linecap="round"/><path d="M-15-108q-14 14-9 33M15-108q14 14 9 33" stroke="#e8b89a" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-17-104q0-12 17-12t17 12l-6 42q-11 7-22 0z" fill="#f2f2f0" stroke="#7d8187" stroke-width="1.3"/><path d="M0-114v48" stroke="#c9ccd0" stroke-width="2"/><ellipse cx="0" cy="-127" rx="10" ry="12" fill="#e8b89a"/><path d="M-12-127q0-15 12-15t12 15q-12 5-24 0z" fill="#c4231c"/><ellipse cx="0" cy="-62" rx="9" ry="4" fill="#17181b"/>';
+function arrow(x,y,dx,dy,c,lab,o={}){
+  const l=Math.hypot(dx,dy);if(l<7)return'';
+  const ux=dx/l,uy=dy/l,h=Math.min(13,l*.5),w=o.w||4.5,bx=x+dx-ux*h,by=y+dy-uy*h,tx=x+dx,ty=y+dy,k=h*.52,lx=tx+ux*13+(o.ox||0),ly=ty+uy*13+5+(o.oy||0);
+  return `<path d="M${x} ${y}L${bx} ${by}" stroke="var(${c})" stroke-width="${w}" ${o.dash?'stroke-dasharray="6 5"':''}/><path d="M${tx} ${ty}L${bx-uy*k} ${by+ux*k}L${bx+uy*k} ${by-ux*k}z" fill="var(${c})"/>`+
+   (lab?`<text x="${lx}" y="${ly}" text-anchor="${o.an||(Math.abs(ux)<.5?'middle':ux<0?'end':'start')}" fill="var(${c})" font-size="${o.fs||17}" stroke="var(--bg)" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${lab}</text>`:'');
+}
+function fbd(){
+  const el=$('fbd'),W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
+  const q=S[S.veh],car=S.veh==='car',th=q.th*D,c=Math.cos(th),s=Math.sin(th);
+  const Lr=Math.min(.8*W/c,s?.42*H/s:1e9),cx=W*.54;
+  let cy=H*.7;const y0=Math.min(cy+Lr/2*s,H-24);cy=y0-Lr/2*s;
+  const x0=cx-Lr/2*c,x1=cx+Lr/2*c,y1=cy-Lr/2*s;
+  const sz=Math.min(W/340,H/370)*(car?1:1.05);
+  let phi=B.lean*D;if(!car&&B.out)phi=clamp(phi,th-Math.atan(q.mu),th+Math.atan(q.mu));
+  const hC=(car?44:86)*sz, gx=car?cx-s*hC:cx-Math.sin(phi)*hC, gy=car?cy-c*hC:cy-Math.cos(phi)*hC;
+  const k=Math.min(.25*H/B.mg,.4*H/Math.max(B.N,B.mg)),n=B.N*k,f=B.f*k;
+  const px=car?gx:cx,py=car?gy:cy;
+  let o=`<path d="M0 ${y0}H${x0}L${x1} ${y1}L${Math.min(W,x1+(y0-y1)*.5)} ${y0}H${W}V${H}H0z" fill="var(--earth)"/><path d="M${x0} ${y0}L${x1} ${y1}" stroke="var(--road)" stroke-width="9" transform="translate(${s*4.5} ${c*4.5})"/>`;
+  if(q.th>1){const ar=Math.min(64,Lr*.34);o+=`<path d="M${x0} ${y0}h${Math.min(Lr*c,120)}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1.5"/><path d="M${x0+ar} ${y0}A${ar} ${ar} 0 0 0 ${x0+ar*c} ${y0-ar*s}" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${x0+ar+8}" y="${y0-(q.th>14?5:-17)}" font-size="16" fill="var(--ink)">θ = ${+q.th.toFixed(1)}°</text>`}
+  o+=`<g transform="translate(${cx} ${cy}) rotate(${car?-q.th:-phi/D}) scale(${sz})">${car?CAR2:CYC2}</g>`;
+  if(!car&&phi>.05&&!B.out){const a=(hC*1.5);o+=`<path d="M${cx} ${cy}v${-a*1.12}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1.5"/><path d="M${cx} ${cy-a}A${a} ${a} 0 0 0 ${cx-Math.sin(phi)*a} ${cy-Math.cos(phi)*a}" stroke="var(--ink)" fill="none" stroke-width="2"/><text x="${cx+8}" y="${cy-a+2}" font-size="16" fill="var(--ink)">φ = ${fx(phi/D,0)}°</text>`}
+  // net force, wide pale arrow
+  const F=B.Fnet*k;if(F>7){const h=9,t=gx-F;o+=`<path d="M${gx} ${gy-h/1.4}H${t+16}V${gy-h*1.5}L${t} ${gy}L${t+16} ${gy+h*1.5}V${gy+h/1.4}H${gx}z" fill="var(--F)" fill-opacity=".85" stroke="var(--bg)" stroke-width="1.5"/><text x="${Math.max(t-6,62)}" y="${gy+5}" text-anchor="end" fill="var(--F)" font-size="17" stroke="var(--bg)" stroke-width="4" paint-order="stroke">F<tspan font-size="12" dy="3">net</tspan></text>`}
+  if(S.comp&&q.th>3){o+=arrow(px,py,0,-n*c,'--N','',{dash:1,w:2.5})+arrow(px,py-n*c,-n*s,0,'--N','',{dash:1,w:2.5});
+    const hl='stroke="var(--bg)" stroke-width="4" paint-order="stroke" fill="var(--N)" font-size="15"';
+    o+=`<text x="${px+9}" y="${py-n*c*.72}" ${hl}>N cos θ</text>`+(n*s>16?`<text x="${px-n*s/2+(n*s<60?14:0)}" y="${py-n*c-9}" text-anchor="${n*s<60?'start':'middle'}" ${hl}>N sin θ</text>`:'')}
+  if(!car&&Math.abs(f)>7){const rx=-n*s-f*c,ry=-n*c+f*s;o+=`<path d="M${px} ${py}l${rx} ${ry}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="2 4"/>`}
+  const nTight=S.comp&&q.th>3;
+  o+=arrow(px,py,-n*s,-n*c,'--N','N',nTight?{ox:-12,oy:s*n<30?4:10}:{})+arrow(gx,gy,0,B.mg*k,'--W',car?'mg':'')+(car?'':`<text x="${gx-9}" y="${gy+B.mg*k*.7}" text-anchor="end" fill="var(--W)" font-size="17" stroke="var(--bg)" stroke-width="4" paint-order="stroke">mg</text>`);
+  const side=14;o+=arrow(cx+s*(4+side),cy+c*(4+side),-f*c,f*s,'--f','f');
+  o+=`<circle cx="${gx}" cy="${gy}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`;
+  o+=`<text x="14" y="27" font-size="16" fill="var(--ink)">Forces, seen from behind</text><path d="M34 47H16m7-6-7 6 7 6" stroke="var(--soft)" stroke-width="2" fill="none"/><text x="41" y="52" font-size="14" font-weight="600" fill="var(--soft)">Centre of the curve</text>`;
+  el.innerHTML=o;
+}
+
+/* ---------- 3D helpers ---------- */
+let V1=null,V2=null;
+const col=h=>new T3.Color(h);
+function view(box,fov){
+  const r=new T3.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio||1,2));r.shadowMap.enabled=true;r.shadowMap.type=T3.PCFSoftShadowMap;
+  box.prepend(r.domElement);r.domElement.setAttribute('aria-hidden','true');
+  const sc=new T3.Scene(),cam=new T3.PerspectiveCamera(fov,1,.1,400),v={box,r,sc,cam,yaw:0,pit:.55,zoom:1,w:1,h:1,tags:{}};
+  const size=()=>{const w=box.clientWidth,h=box.clientHeight;if(w&&h){v.w=w;v.h=h;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true}};
+  const ro=new ResizeObserver(size);ro.observe(box);size();
+  let d=null;const el=r.domElement;
+  el.onpointerdown=e=>{d=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)};
+  el.onpointermove=e=>{if(!d)return;v.yaw-=(e.clientX-d[0])*.008;v.pit=clamp(v.pit+(e.clientY-d[1])*.006,.06,1.5);d=[e.clientX,e.clientY];dirty=true};
+  el.onpointerup=el.onpointercancel=()=>d=null;
+  el.addEventListener('wheel',e=>{e.preventDefault();v.zoom=clamp(v.zoom*Math.exp(e.deltaY*.001),.45,1.8);dirty=true},{passive:false});
+  v.hemi=new T3.HemisphereLight(0xffffff,0x8a8778,.72);sc.add(v.hemi);
+  v.sun=new T3.DirectionalLight(0xffffff,.62);v.sun.castShadow=true;v.sun.shadow.mapSize.set(2048,2048);v.sun.shadow.bias=-.0006;v.sun.shadow.normalBias=.03;sc.add(v.sun);
+  v.tag=(id,p,html,c,op=1)=>{let t=v.tags[id];if(!t){t=v.tags[id]=document.createElement('div');t.className='tag';box.append(t)}
+    if(!p||op<=.02){t.style.opacity=0;return}
+    const q=p.clone().project(cam);t.style.opacity=q.z<1?op:0;if(t._h!==html){t.innerHTML=t._h=html}t.style.color=c||'';t.style.transform=`translate(${(q.x+1)/2*v.w}px,${(1-q.y)/2*v.h}px) translate(-50%,-50%)`};
+  return v;
+}
+const mat=(c,o={})=>new T3.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:.05},o));
+const mesh=(g,m,p)=>{const x=new T3.Mesh(g,m);x.castShadow=x.receiveShadow=true;if(p)x.position.set(...p);return x};
+const v3=(x,y,z)=>new T3.Vector3(x,y,z),UP=T3?v3(0,1,0):null;
+function setTube(m,a,b){const d=b.clone().sub(a),l=d.length();m.position.copy(a).addScaledVector(d,.5);m.scale.set(1,l,1);if(l>1e-6)m.quaternion.setFromUnitVectors(UP,d.divideScalar(l))}
+function tube(a,b,r,m){const t=mesh(new T3.CylinderGeometry(r,r,1,12),m);setTube(t,v3(...a),v3(...b));return t}
+function arrow3(c,r=.07){
+  const g=new T3.Group(),m=new T3.MeshBasicMaterial({color:c,depthTest:false,transparent:true}),a=new T3.Mesh(new T3.CylinderGeometry(r,r,1,12),m),b=new T3.Mesh(new T3.ConeGeometry(r*2.7,r*6,16),m);
+  a.renderOrder=b.renderOrder=9;g.add(a,b);
+  g.put=(p,dir,l)=>{g.visible=l>.12;if(!g.visible)return;const h=Math.min(r*6,l*.6);a.scale.y=l-h;a.position.y=(l-h)/2;b.scale.setScalar(h/(r*6));b.position.y=l-h/2;g.position.copy(p);g.quaternion.setFromUnitVectors(UP,dir);g.tip=p.clone().addScaledVector(dir,l+.32)};
+  return g;
+}
+
+/* ---------- 3D: road ---------- */
+const VS=1.35, HW=2.5, R3=()=>{const L=LIM[S.veh].r,q=S[S.veh];return lerp(6,10.5,(q.r-L[0])/(L[1]-L[0]))};
+function ribbon(r1,r2,y1,y2,t0=0,t1=2*PI,n=160,o={p:[],i:[]}){
+  const b=o.p.length/3;for(let k=0;k<=n;k++){const t=lerp(t0,t1,k/n),c=Math.cos(t),s=-Math.sin(t);o.p.push(r1*c,y1,r1*s,r2*c,y2,r2*s);if(k<n){const j=b+2*k;o.i.push(j,j+1,j+2,j+1,j+3,j+2)}}return o}
+function geo(o){const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(o.p,3));g.setIndex(o.i);g.computeVertexNormals();return g}
+function buildRoad(){
+  const v=V1=view($('road3d'),36);v.yaw=.35;v.pit=.62;const sc=v.sc;
+  sc.add(v.ground=mesh(new T3.CircleGeometry(150,64),mat(0x7fae5a)));v.ground.rotation.x=-PI/2;v.ground.position.y=-.02;v.ground.castShadow=false;
+  v.sun.position.set(14,26,10);v.sun.target.position.set(0,0,0);Object.assign(v.sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:70});
+  const ds={side:T3.DoubleSide};
+  v.road=mesh(new T3.BufferGeometry(),mat(0x4a4d53,{...ds,roughness:.95}));v.bank=mesh(new T3.BufferGeometry(),mat(0x9c8f6d,{...ds,roughness:1}));v.lines=mesh(new T3.BufferGeometry(),mat(0xffffff,{...ds}));v.dash=mesh(new T3.BufferGeometry(),mat(0xf6c629,{...ds}));
+  v.lines.castShadow=v.dash.castShadow=false;sc.add(v.road,v.bank,v.lines,v.dash);
+  // trees
+  let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,tr=mat(0x6d5138),lf=[mat(0x4d8a3c),mat(0x5f9a43),mat(0x3f7838)];v.trees=new T3.Group();
+  for(let i=0;i<46;i++){const a=rnd()*2*PI,d=25+rnd()*34,g=new T3.Group(),h=1.6+rnd()*1.6;g.add(mesh(new T3.CylinderGeometry(.16,.24,h,7),tr,[0,h/2,0]));
+    for(let j=0;j<3;j++)g.add(mesh(new T3.IcosahedronGeometry(1+rnd()*.7,1),lf[i%3],[(rnd()-.5)*1.3,h+.4+rnd()*1.1,(rnd()-.5)*1.3]));g.position.set(Math.cos(a)*d,0,Math.sin(a)*d);v.trees.add(g)}
+  sc.add(v.trees);
+  // centre post and radius line
+  v.post=tube([0,0,0],[0,1.1,0],.09,mat(0xffffff));sc.add(v.post);
+  v.rad=new T3.Mesh(new T3.CylinderGeometry(.045,.045,1,8),new T3.MeshBasicMaterial({color:0xffffff}));sc.add(v.rad);
+  v.car=buildCar();v.cyc=buildCycle();v.body=new T3.Group();v.body.add(v.car,v.cyc.g);v.body.matrixAutoUpdate=false;sc.add(v.body);
+  v.ar={W:arrow3(0xe0352d),N:arrow3(0x1f7de0),f:arrow3(0xff9320),F:arrow3(0x14a867,.1)};for(const k in v.ar)sc.add(v.ar[k]);
+}
+function buildCar(){
+  const g=new T3.Group(),paint=mat(0xf4f4f2,{roughness:.32,metalness:.15}),glass=mat(0x24323d,{roughness:.15,metalness:.4}),blk=mat(0x1a1b1e),red=mat(0xc4231c,{emissive:0x7a0d08}),lamp=mat(0xfff6d8,{emissive:0x88805c}),rim=mat(0xc3c7cc,{metalness:.6,roughness:.35});
+  const ext=(pts,w,m,b=.06)=>{const s=new T3.Shape();s.moveTo(...pts[0]);pts.slice(1).forEach(p=>p.length===4?s.quadraticCurveTo(...p):s.lineTo(...p));const e=new T3.ExtrudeGeometry(s,{depth:w-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:4,curveSegments:10});e.translate(0,0,-w/2+b);return mesh(e,m)};
+  g.add(ext([[-1.35,.3],[1.32,.3],[1.42,.34,1.42,.5],[1.36,.68,1.05,.72],[.55,.8],[-1.1,.82],[-1.4,.8,-1.42,.6]],1.26,paint));
+  g.add(ext([[-1.12,.8],[-.72,1.16],[-.62,1.22,-.45,1.22],[.0,1.22],[.14,1.21,.22,1.14],[.66,.78]],1.02,glass,.05));
+  g.add(ext([[-.74,1.19],[-.62,1.25,-.45,1.255],[.0,1.255],[.12,1.25,.2,1.19]],1.0,paint,.03));
+  for(const z of[-.42,.42]){g.add(mesh(new T3.BoxGeometry(.05,.13,.26),red,[-1.44,.66,z]),mesh(new T3.BoxGeometry(.06,.12,.26),lamp,[1.4,.58,z]))}
+  g.add(mesh(new T3.BoxGeometry(2.72,.1,1.2),blk,[0,.27,0]));
+  g.w=[];for(const x of[-.86,.86])for(const z of[-.6,.6]){const w=new T3.Group(),t=mesh(new T3.CylinderGeometry(.29,.29,.2,26),blk),h=mesh(new T3.CylinderGeometry(.18,.18,.215,6),rim);t.rotation.x=h.rotation.x=PI/2;w.add(t,h);w.position.set(x,.29,z);g.add(w);g.w.push(w)}
+  return g;
+}
+function buildCycle(){
+  const g=new T3.Group(),lean=new T3.Group(),fm=mat(0xc4231c,{roughness:.35}),blk=mat(0x1b1c20),sil=mat(0xc8ccd1,{metalness:.5,roughness:.4}),skin=mat(0xd9a182),shirt=mat(0xf5f5f3),sh=mat(0x23304a);
+  g.add(lean);const R=.47,wx=[-.68,.68],w=[];
+  for(const x of wx){const q=new T3.Group();q.add(mesh(new T3.TorusGeometry(R-.035,.04,10,40),blk));for(let i=0;i<7;i++){const a=i*PI/7;q.add(tube([Math.cos(a)*(R-.05),Math.sin(a)*(R-.05),0],[-Math.cos(a)*(R-.05),-Math.sin(a)*(R-.05),0],.008,sil))}q.position.set(x,R,0);lean.add(q);w.push(q)}
+  const bb=[-.1,.42,0],seat=[-.3,1.06,0],hd=[.48,1.06,0];
+  lean.add(tube(bb,seat,.035,fm),tube(bb,hd,.04,fm),tube([-.27,.98,0],hd,.035,fm),tube([wx[0],R,0],bb,.022,fm),tube([wx[0],R,0],[-.27,.98,0],.022,fm),tube([wx[1],R,0],[.45,1.16,0],.03,fm));
+  lean.add(tube([.5,1.18,-.3],[.5,1.18,.3],.025,blk),mesh(new T3.BoxGeometry(.32,.06,.15),blk,[-.32,1.11,0]));
+  const tor=tube([-.3,1.2,0],[.2,1.74,0],.17,shirt);lean.add(tor,mesh(new T3.SphereGeometry(.19,18,12),sh,[-.3,1.2,0]),mesh(new T3.SphereGeometry(.18,18,12),shirt,[.2,1.74,0]));
+  lean.add(mesh(new T3.SphereGeometry(.15,20,14),skin,[.36,2.0,0]));const hm=mesh(new T3.SphereGeometry(.185,22,12,0,2*PI,0,PI*.55),fm,[.34,2.03,0]);hm.scale.set(1.2,1,1);lean.add(hm);
+  for(const z of[-1,1])lean.add(tube([.2,1.7,z*.2],[.33,1.4,z*.3],.055,shirt),tube([.33,1.4,z*.3],[.5,1.2,z*.25],.045,skin));
+  const legs=[-1,1].map(z=>{const o={z,a:tube([0,0,0],[0,1,0],.09,sh),b:tube([0,0,0],[0,1,0],.06,skin),k:mesh(new T3.SphereGeometry(.08,12,8),skin),s:mesh(new T3.BoxGeometry(.26,.08,.1),blk),c:tube([0,0,0],[0,1,0],.018,sil)};lean.add(o.a,o.b,o.k,o.s,o.c);return o});
+  const pedal=a=>legs.forEach(o=>{const t=a+(o.z>0?PI:0),h=v3(-.28,1.18,o.z*.12),f=v3(bb[0]+.17*Math.cos(t),bb[1]-.17*Math.sin(t)+.05,o.z*.14),d=f.clone().sub(h),l=Math.min(d.length(),.93),A=.47,q=Math.acos(clamp(l/(2*A),-1,1)),dir=Math.atan2(d.y,d.x)+q,k=v3(h.x+A*Math.cos(dir),h.y+A*Math.sin(dir),o.z*.15);
+    setTube(o.a,h,k);setTube(o.b,k,f);o.k.position.copy(k);o.s.position.set(f.x+.05,f.y-.03,f.z);setTube(o.c,v3(bb[0],bb[1],o.z*.07),v3(f.x,f.y-.05,o.z*.07))});
+  pedal(0);return {g,lean,w,pedal};
+}
+let roadKey='';
+function shapeRoad(){
+  const q=S[S.veh],R=R3(),k=R.toFixed(3)+'|'+q.th;if(k===roadKey)return;roadKey=k;
+  const v=V1,t=Math.tan(q.th*D),c=Math.cos(q.th*D),w=HW*c,ri=R-w,ro=R+w,y=r=>(r-ri)*t,L=.025,set=(m,o)=>{m.geometry.dispose();m.geometry=geo(o)};
+  set(v.road,ribbon(ri,ro,.01,y(ro)+.01));
+  const h=y(ro);set(v.bank,ribbon(ro,ro+.25+h*.55,h,-.02));v.bank.visible=h>.05;
+  const e=(a,b,o)=>ribbon(a,b,y(a)+L,y(b)+L,0,2*PI,160,o);set(v.lines,e(ro-.22*c,ro-.1*c,e(ri+.1*c,ri+.22*c)));
+  const o={p:[],i:[]},n=Math.round(R*2.1);for(let i=0;i<n;i++)ribbon(R-.06*c,R+.06*c,y(R-.06*c)+L,y(R+.06*c)+L,i/n*2*PI,(i+.5)/n*2*PI,5,o);set(v.dash,o);
+}
+function stepRoad(dt){
+  const q=S[S.veh],om=q.v/q.r;
+  if(run.mode==='on'){
+    run.a+=om*dt;
+    if(B.out){const a=B.out*clamp(Math.abs(B.as),.9,5);run.vs+=a*dt*.55;run.s+=run.vs*dt;run.fall=clamp(run.fall+dt*(S.veh==='cyc'?.9:.25),0,1)}
+    else{run.vs*=Math.exp(-6*dt);run.s*=Math.exp(-1.6*dt);run.fall*=Math.exp(-5*dt)}
+    if(Math.abs(run.s)>HW-.35){
+      const k=frame();run.mode='off';run.t=0;run.p=k.p.clone();run.B=[k.f.clone(),k.u.clone(),k.o.clone()];
+      run.vel=k.f.clone().multiplyScalar(Math.min(om*k.rho,12)).addScaledVector(k.o,run.vs+(B.out>0?1:-.6));run.yaw=0;verdict();
+    }
+  }else{
+    run.t+=dt;run.vel.y-=9*dt;run.p.addScaledVector(run.vel,dt);if(run.p.y<.01){run.p.y=.01;run.vel.y=0}
+    const fl=run.p.y<.05;if(fl)run.vel.multiplyScalar(Math.exp(-1.7*dt));run.yaw+=B.out*Math.min(2.6,run.vel.length()*.5)*dt;run.fall=Math.min(1,run.fall+dt*1.6);
+    if(run.t>2.6){backOnTrack();verdict()}
+  }
+}
+function frame(){
+  const q=S[S.veh],th=q.th*D,c=Math.cos(th),s=Math.sin(th),R=R3(),a=run.a,ca=Math.cos(a),sa=Math.sin(a),rho=R+run.s*c,y=(HW+run.s)*s;
+  return {rho,p:v3(rho*ca,y+.02,-rho*sa),f:v3(-sa,0,-ca),u:v3(-ca*s,c,sa*s),o:v3(ca*c,s,-sa*c),inw:v3(-ca,0,sa)};
+}
+let pedA=0,whA=0;
+function drawRoad(dt){
+  const v=V1,q=S[S.veh],car=S.veh==='car';shapeRoad();
+  let k=frame();const off=run.mode==='off';
+  if(off){const f=run.B[0].clone().applyAxisAngle(UP,-run.yaw),m=clamp(run.t*2,0,1),u=run.B[1].clone().lerp(UP,m).normalize(),o=f.clone().cross(u).normalize();k={...k,p:run.p,f:u.clone().cross(o).negate().normalize(),u,o};k.f=k.u.clone().cross(k.o)}
+  v.body.matrix.makeBasis(k.f,k.u,k.o).scale(v3(VS,VS,VS)).setPosition(k.p);v.body.matrixWorldNeedsUpdate=true;
+  v.car.visible=car;v.cyc.g.visible=!car;
+  const th=q.th*D,sp=q.v/q.r*k.rho;if(dt&&!off){whA+=sp*dt/(car?.29:.47)/VS;pedA+=sp*dt*.8}
+  if(car){v.car.w.forEach(w=>w.rotation.z=-whA);v.car.rotation.x=0}
+  else{const m=Math.atan(q.mu);let l=clamp(B.lean*D-th,-m,m);l=lerp(l,(B.out<0?-1:1)*1.35,run.fall*run.fall);if(off&&B.out>0)l=1.35;v.cyc.lean.rotation.x=-l;v.cyc.w.forEach(w=>w.rotation.z=-whA);v.cyc.pedal(pedA)}
+  // camera
+  const R=R3(),h=HW*2*Math.sin(th);
+  if(S.cam==='chase'){
+    const b=off?run.B[0]:k.f,p=k.p.clone().addScaledVector(b,-9*v.zoom).add(v3(0,3.2+v.pit*2*v.zoom,0)).addScaledVector(k.inw,1.2);if(off&&v.cam._l)p.copy(v.cam.position);
+    v.cam.position.copy(p);v.cam.lookAt(k.p.clone().addScaledVector(b,1.5).add(v3(0,1.1,0)));v.cam._l=1;
+  }else{const ext=R+HW+1,d=(v.w/v.h>1.35?ext*2.62:ext*3.4*1.02/Math.min(1.35,v.w/v.h))*v.zoom;v.cam.position.set(Math.sin(v.yaw)*Math.cos(v.pit)*d,Math.sin(v.pit)*d,Math.cos(v.yaw)*Math.cos(v.pit)*d);v.cam.lookAt(0,h*.35+.2,0)}
+  v.cam.updateMatrixWorld();
+  // radius line and arrows
+  const top=v3(0,1,0),end=k.p.clone().add(v3(0,.05,0)).addScaledVector(k.o,-1);setTube(v.rad,top,v3(end.x,Math.max(end.y,.15),end.z));v.rad.visible=!off;
+  v.tag('r',off?null:top.clone().lerp(end,.42).add(v3(0,.55,0)),`r = ${+q.r.toFixed(1)} m`);
+  const A=v.ar,on=S.forces&&!off,e=2.2/B.mg,sc=Math.min(e,4.2/Math.max(B.N,B.mg)),up=k.u,leanV=car?up:up.clone().applyAxisAngle(k.f,v.cyc.lean.rotation.x),com=k.p.clone().addScaledVector(leanV,(car?.62:1.25)*VS),base=k.p.clone().addScaledVector(up,.06);
+  for(const n in A)A[n].visible=false;
+  if(on){A.W.put(com,v3(0,-1,0),B.mg*sc);A.N.put(car?com:base,up,B.N*sc);A.f.put(base,k.o.clone().multiplyScalar(B.f>0?-1:1),Math.abs(B.f)*sc);A.F.put(com,k.inw,B.Fnet*sc)}
+  v.tag('W',on&&A.W.visible?A.W.tip:null,'mg','#c4231c');v.tag('N',on&&A.N.visible?A.N.tip:null,'N','#0b56a8');v.tag('f',on&&A.f.visible?A.f.tip:null,'f','#a34f00');v.tag('F',on&&A.F.visible?A.F.tip.clone().add(v3(0,.25,0)):null,'F<sub>net</sub>','#08663f');
+  v.r.render(v.sc,v.cam);
+}
+
+/* ---------- 3D: bodies ---------- */
+const U=2.2, IV=[.96,.95,.92], IV2=[.80,.80,.78], RD=[.86,.16,.12];
+function paint(g,fn){g=g.index?g.toNonIndexed():g;const p=g.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i+=3){const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3,k=fn(x,y,z);for(let j=0;j<9;j++)c[i*3+j]=k[j%3]}g.setAttribute('color',new T3.BufferAttribute(c,3));return g}
+const wedge=(x,y,z)=>{const s=Math.floor((Math.atan2(z,x)+PI)/(PI/4)+1e-6)%8;return s===4?RD:s%2?IV2:IV};
+const TH={rod:.035,disc:.03,plate:.02,ring:.06};
+function buildBody(s,d){ // metres * U ; symmetry axis y, rod and plate length along x
+  const g=new T3.Group(),m=mat(0xffffff,{vertexColors:true,side:T3.DoubleSide,roughness:.45}),add=(q,fn)=>{const x=mesh(paint(q,fn||wedge),m);g.add(x);return x},R=(d.R||0)*U;
+  if(s==='rod'){const q=new T3.CylinderGeometry(TH.rod*U,TH.rod*U,d.L*U,24,20);q.rotateZ(-PI/2);add(q,x=>x>d.L*U*.3?RD:Math.floor((x/(d.L*U)+.5)*10)%2?IV2:IV)}
+  if(s==='disc')add(new T3.CylinderGeometry(R,R,TH.disc*2*U,96));
+  if(s==='cyl')add(new T3.CylinderGeometry(R,R,d.L*U,96));
+  if(s==='plate'){const a=d.a*U,b=d.b*U;add(new T3.BoxGeometry(a,TH.plate*2*U,b,8,1,8),(x,y,z)=>x>a*.25?RD:(Math.floor(x/a*4+8)+Math.floor(z/b*4+8))%2?IV2:IV)}
+  if(s==='ssph')add(new T3.SphereGeometry(R,96,48));
+  if(s==='hsph'){const o=[0,1.5*PI],r=R*.93;add(new T3.SphereGeometry(R,72,48,...o));add(new T3.SphereGeometry(r,72,48,...o),()=>[.42,.6,.8]);
+    for(const a of[0,1.5*PI]){const q=new T3.RingGeometry(r,R,48,1,-PI/2,PI);q.rotateY(a===0?PI:-PI/2+PI);add(q,()=>RD)}}
+  if(s==='ring'){const a=d.R1*U,b=d.R2*U,h=TH.ring*U;add(new T3.CylinderGeometry(b,b,2*h,96,1,true));if(a>.01)add(new T3.CylinderGeometry(a,a,2*h,96,1,true));for(const y of[-h,h]){const q=new T3.RingGeometry(Math.max(a,.001),b,96);q.rotateX(-PI/2);q.translate(0,y,0);add(q)}}
+  g.mat=m;return g;
+}
+// placement of the body on the vertical axis: rotation, sideways offset, half height
+function place(s,k,d){
+  const off=SH[s].ax[k][3]?SH[s].ax[k][3](d):0;let rot=[0,0,0],hy;
+  if(s==='rod')hy=TH.rod;
+  if(s==='disc'||s==='ring'){const up=k===1||(s==='disc'&&k===2);hy=up?(d.R||d.R2):s==='disc'?TH.disc:TH.ring;if(up)rot=[PI/2,0,0]}
+  if(s==='cyl'){hy=k?d.R:d.L/2;if(k)rot=[0,0,-PI/2]}
+  if(s==='plate'){hy=k===2?d.a/2:k?d.b/2:TH.plate;if(k)rot=k===2?[0,0,PI/2]:[PI/2,0,0]}
+  if(s==='ssph'||s==='hsph')hy=d.R;
+  const half={rod:d.L/2,disc:d.R,ring:d.R2,plate:k===2?d.b/2:k?d.a/2:Math.hypot(d.a,d.b)/2,cyl:k?Math.hypot(d.L/2,d.R):d.R,ssph:d.R,hsph:d.R}[s];
+  return {off,rot,hy,reach:off+half};
+}
+// evenly spread sample of the mass (Halton points), body coordinates in metres
+const hal=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
+function sample(s,d,i){
+  const u=hal(i,2),v=hal(i,3),w=hal(i,5),t=2*PI*v,cy=(a,b,h)=>{const r=Math.sqrt(lerp(a*a,b*b,u));return[r*Math.cos(t),(w*2-1)*h,r*Math.sin(t)]};
+  if(s==='rod')return[(u-.5)*d.L,(v-.5)*TH.rod,(w-.5)*TH.rod];
+  if(s==='plate')return[(u-.5)*d.a,(w-.5)*TH.plate,(v-.5)*d.b];
+  if(s==='disc')return cy(0,d.R,0);if(s==='cyl')return cy(0,d.R,d.L/2);if(s==='ring')return cy(d.R1,d.R2,0);
+  const r=s==='ssph'?d.R*Math.cbrt(w):d.R,z=2*u-1,q=Math.sqrt(1-z*z);return[r*q*Math.cos(t),r*z,r*q*Math.sin(t)];
+}
+const NP=1400;
+function sampled(s,k,M,d){const pl=place(s,k,d),e=[...pl.rot],pts=[];let sum=0,mx=0;
+  for(let i=1;i<=NP;i++){let[x,y,z]=sample(s,d,i);if(e[0]){[y,z]=[-z,y]}if(e[2]){[x,y]=[y,-x]}x+=pl.off;const r2=x*x+z*z;sum+=r2;mx=Math.max(mx,r2);pts.push([x,y,z,r2])}
+  return{pts,mx,I:M*sum/NP}}
+function dims(s,d){const o=[];const p=.05;
+  if(s==='rod')o.push([[-d.L/2,.13,0],[d.L/2,.13,0],'L']);
+  if(s==='disc')o.push([[0,TH.disc+.01,0],[d.R,TH.disc+.01,0],'R']);
+  if(s==='cyl')o.push([[0,d.L/2+.01,0],[d.R,d.L/2+.01,0],'R'],[[-d.R-.08,-d.L/2,0],[-d.R-.08,d.L/2,0],'L']);
+  if(s==='plate')o.push([[-d.a/2,p,d.b/2+.09],[d.a/2,p,d.b/2+.09],'a'],[[d.a/2+.09,p,-d.b/2],[d.a/2+.09,p,d.b/2],'b']);
+  if(s==='ssph'||s==='hsph')o.push([[0,0,0],[d.R*.94,d.R*.34,0],'R']);
+  if(s==='ring'){const h=TH.ring+.01,a=.62;if(d.R1>.05)o.push([[0,h,0],[d.R1*Math.cos(2.4),h,d.R1*Math.sin(2.4)],'R<sub>1</sub>']);o.push([[0,h,0],[d.R2*Math.cos(a),h,d.R2*Math.sin(a)],'R<sub>2</sub>'])}
+  return o}
+function buildInertia(){
+  const v=V2=view($('body3d'),30);v.yaw=.5;v.pit=.42;v.hemi.intensity=.78;v.hemi.groundColor=col(0x9db8d8);v.sun.position.set(6,14,9);Object.assign(v.sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:40});
+  v.floor=new T3.Mesh(new T3.PlaneGeometry(80,80),new T3.ShadowMaterial({opacity:.28}));v.floor.rotation.x=-PI/2;v.floor.receiveShadow=true;v.sc.add(v.floor);
+  v.grid=new T3.GridHelper(U*12,24,0xffffff,0xffffff);v.grid.material.transparent=true;v.grid.material.opacity=.2;v.grid.position.y=.005;v.sc.add(v.grid);
+  v.all=new T3.Group();v.sc.add(v.all);v.om=arrow3(0x7fe0b5,.055);v.sc.add(v.om);
+  // curved torque arrow
+  v.tq=new T3.Group();const tm=new T3.MeshBasicMaterial({color:0xff8378}),r=.62,arc=1.5*PI,t=new T3.Mesh(new T3.TorusGeometry(r,.045,10,60,arc),tm),c=new T3.Mesh(new T3.ConeGeometry(.14,.32,16),tm);
+  c.position.set(r*Math.cos(arc)+.13*0,r*Math.sin(arc),0);c.rotation.z=arc;c.translateY(.12);const h=new T3.Group();h.add(t,c);h.rotation.x=-PI/2;v.tq.add(h);v.sc.add(v.tq);
+}
+const M2={bodies:[],t:0,key:''};
+function clearGroup(g){while(g.children.length){const c=g.children.pop();c.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()})}}
+function stand(g,h){const wh=mat(0xe9edf2,{metalness:.35,roughness:.4});g.add(tube([0,.05,0],[0,h,0],.045,wh),mesh(new T3.CylinderGeometry(.34,.42,.12,40),mat(0x2b2f36),[0,.06,0]))}
+let SMP=null;
+function rebuild(){
+  M2.t=0;SMP=null;
+  if(S.shape==='cmp')M2.bodies=CMP.map(s=>{const d=cmpDim(s,S.cmpR),I=inertia(s,0,S.M,d);return{s,k:0,d,I,al:S.tau/I,th:0,om:0}});
+  else{const s=S.shape,k=axisOf(s),d=S.dim[s],I=inertia(s,k,S.M,d);M2.bodies=[{s,k,d,I,al:S.tau/I,th:0,om:0}];if(S.pts)SMP=sampled(s,k,S.M,d)}
+  if(!V2)return;const v=V2;clearGroup(v.all);const cmp=S.shape==='cmp';v.sp=2.4*U*(.5*S.cmpR+.5)*.92;
+  M2.bodies.forEach((b,i)=>{
+    const pl=place(b.s,b.k,b.d),g=new T3.Group(),y=cmp?.5+1*U*(.5*S.cmpR+.25)*1:(pl.hy+.22)*U,spin=new T3.Group(),bd=buildBody(b.s,b.d);
+    bd.rotation.set(...pl.rot);if(b.s==='hsph')bd.rotation.y=PI;bd.position.x=pl.off*U;spin.add(bd);spin.position.y=y;g.add(spin);b.top=y+(pl.hy+.28)*U;stand(g,b.top);
+    if(pl.off&&!cmp)spin.add(mesh(new T3.CylinderGeometry(.13,.13,.3,24),mat(0x2b2f36)));
+    g.position.x=cmp?(i-3)*v.sp:0;v.all.add(g);b.spin=spin;b.pl=pl;b.y=y;b.dm=[];
+    if(!cmp){
+      if(SMP){bd.mat.transparent=true;bd.mat.opacity=.16;bd.mat.depthWrite=false;bd.traverse(o=>o.castShadow=false);
+        const P=[],C=[],A=[.55,.8,1],Z=[1,1,1],E=[1,.3,.22];SMP.pts.forEach(p=>{P.push(p[0]*U,p[1]*U,p[2]*U);const t=p[3]/SMP.mx;for(let j=0;j<3;j++)C.push(t<.5?lerp(A[j],Z[j],t*2):lerp(Z[j],E[j],t*2-1))});
+        const q=new T3.BufferGeometry();q.setAttribute('position',new T3.Float32BufferAttribute(P,3));q.setAttribute('color',new T3.Float32BufferAttribute(C,3));spin.add(new T3.Points(q,new T3.PointsMaterial({size:.085,vertexColors:true})))}
+      const lm=new T3.MeshBasicMaterial({color:0xe07b00,depthTest:false,transparent:true});
+      dims(b.s,b.d).forEach(([p,q,t])=>{const a=v3(...p).multiplyScalar(U),c=v3(...q).multiplyScalar(U),m=tube(a.toArray(),c.toArray(),.022,lm);m.castShadow=false;m.renderOrder=5;bd.add(m);const e=a.clone().lerp(c,.6);b.dm.push({l:t,o:bd,p:e,m})})}
+  });
+  v.grid.visible=!cmp;v.om.visible=v.tq.visible=!cmp;for(const k in v.tags)v.tag(k,null);
+}
+function setMotion(){const t=M2.t;M2.bodies.forEach(b=>{const tt=TARGET/b.al;b.om=Math.min(TARGET,b.al*t);b.th=t<tt?.5*b.al*t*t:.5*b.al*tt*tt+TARGET*(t-tt)})}
+function drawBodies(){
+  const v=V2,cmp=S.shape==='cmp';M2.bodies.forEach(b=>b.spin.rotation.y=b.th);
+  const fv=cmp?9:30;if(v.cam.fov!==fv){v.cam.fov=fv;v.cam.updateProjectionMatrix()}
+  if(cmp){const w=7*v.sp,d=w/2/(Math.tan(v.cam.fov*D/2)*v.cam.aspect),p=clamp(v.pit,.08,1.2),y=1.6*(.5*S.cmpR+.5)+.4;v.cam.position.set(0,y+Math.sin(p)*d,Math.cos(p)*d);v.cam.lookAt(0,y,0)}
+  else{const b=M2.bodies[0],r=lerp(b.pl.reach,1.2,.3)*U,H=b.top+.9,as=v.cam.aspect,d=Math.max((r*1.12+.5)/(Math.tan(v.cam.fov*D/2)*Math.min(as,1.9)),(H*.5+r*.3)/Math.tan(v.cam.fov*D/2))*1.02*v.zoom;
+    v.cam.position.set(Math.sin(v.yaw)*Math.cos(v.pit)*d,H*.46+Math.sin(v.pit)*d,Math.cos(v.yaw)*Math.cos(v.pit)*d);v.cam.lookAt(0,H*.46,0)}
+  v.cam.updateMatrixWorld();
+  if(!cmp){const b=M2.bodies[0],push=b.om<TARGET;v.sc.updateMatrixWorld();
+    v.om.put(v3(0,b.top,0),UP,b.om/TARGET*1.1);v.tag('om',v.om.visible?v3(.45,b.top+b.om/TARGET*1.1*.75,0):null,'ω','#9ff0cc');
+    v.tq.position.set(0,b.top-.18,0);v.tq.visible=push;v.tag('tq',push?v3(-1.05,b.top-.1,0):null,'τ','#ffb0a8');
+    const op=clamp(1-(b.om-1.5)/3,0,1);b.dm.forEach((q,i)=>{q.m.material.opacity=op;q.m.visible=op>.02;v.tag('d'+i,q.o.localToWorld(q.p.clone()).add(v3(0,.2,0)),q.l,'',op)})}
+  v.r.render(v.sc,v.cam);
+}
+
+/* ---------- inertia: panel and readings ---------- */
+function shapeButtons(){$('shapes').innerHTML=[...Object.entries(SH).map(([k,o])=>[k,o.n,o.I]),['cmp','Compare all','<path d="M3 24V16h6v8M14 24V10h6v14M25 24V3h6v21z"/>']].map(([k,n,i])=>`<button id="s-${k}" data-s="${k}" aria-pressed="${S.shape===k}"><svg viewBox="0 0 34 26" aria-hidden="true">${i}</svg>${n}</button>`).join('')}
+function inertiaPanel(){
+  const cmp=S.shape==='cmp',s=S.shape;shapeButtons();
+  $('single').hidden=cmp;$('cols').hidden=!cmp;$('axispick').hidden=cmp;$('cnote').hidden=!cmp;$('mchecks').hidden=cmp;$('m-pts').checked=S.pts;
+  const on=()=>{rebuild();inertiaDraw()};
+  const L=[{id:'m-M',n:'Mass M',u:'kg',lo:1,hi:10,st:.5,get:()=>S.M,set:x=>S.M=x,on}];
+  if(cmp)L.push({id:'m-cR',n:'Size R',u:'m',lo:.3,hi:1,st:.05,get:()=>S.cmpR,set:x=>S.cmpR=x,on});
+  else{const o=SH[s],d=S.dim[s];$('m-axis').innerHTML=o.ax.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('');$('m-axis').value=axisOf(s);
+    for(const k in o.d){const[n,lo,hi]=o.d[k];L.push({id:'m-'+k,n,u:'m',lo,hi,st:.05,get:()=>d[k],set:x=>{d[k]=x;if(k==='R1'&&x>d.R2-.05)d.R1=+Math.max(0,d.R2-.05).toFixed(3);if(k==='R2'&&x<d.R1+.05)d.R1=+Math.max(0,x-.05).toFixed(3)},on})}}
+  L.push({id:'m-tau',n:'Applied torque τ',u:'N m',lo:.5,hi:20,st:.5,get:()=>S.tau,set:x=>S.tau=x,on});
+  ctls($('mctls'),L);
+  $('mwork').innerHTML=(cmp?[[`<span class="eq">I = Σ m r²</span>`,'']]:[[`<span class="eq">Definition: I = Σ m r²</span>`,'']]).concat([[`<span class="eq">Angular acceleration: α = ${fr('τ','I')}</span>`,''],[`<span class="eq">Rotational energy: E = ${fr(1,2)}Iω²</span>`,'']]).map(x=>`<div>${x[0]}</div>`).join('');
+  on();
+}
+function inertiaDraw(){
+  setMotion();
+  if(S.shape==='cmp'){const mx=Math.max(...M2.bodies.map(b=>b.I));$('cols').innerHTML=M2.bodies.map((b,i)=>`<div><b>${SH[b.s].n}</b><span>${CO[b.s]} MR²</span><p class="bar" style="margin-block:4px"><i style="height:${b.I/mx*100}%"></i></p><strong>${sig(b.I)} kg m²</strong><span id="w${i}"></span></div>`).join('')}
+  else{const b=M2.bodies[0],o=SH[b.s],a=o.ax[b.k],n={M:+S.M.toFixed(2)+'',x:' × '};for(const k in b.d)n[k]=+b.d[k].toFixed(3)+'';
+    $('mform').innerHTML='I = '+a[2](SYM);$('msub').innerHTML='= '+a[2](n);$('mval').innerHTML='I = '+sig(b.I)+' kg m²';
+    if(b.pl||a[3]){const h=a[3]?a[3](b.d):0,c=b.I-S.M*h*h;$('mpar').innerHTML=h?`Parallel axes: I = I<sub>cm</sub> + Md² = ${sig(c)} + ${n.M} × ${+h.toFixed(3)}²`:'This axis passes through the centre of mass.'}}
+  live(true);
+}
+let lastM='';
+function live(force){
+  const say=t=>{if(t!==lastM){lastM=t;$('mstate').textContent=t}};
+  if(S.shape==='cmp'){let done=0;M2.bodies.forEach((b,i)=>{const tt=TARGET/b.al,d=M2.t>=tt;done+=d;const e=$('w'+i),s=d?`${fx(tt)} s to ${TARGET} rad/s`:`ω = ${fx(b.om)} rad/s`;if(e&&e.textContent!==s)e.textContent=s});
+    say(done===7?'The smaller the moment of inertia, the sooner the body reached 12 rad/s.':'Same torque on every body. Watch which one speeds up first.');return}
+  const b=M2.bodies[0],tt=TARGET/b.al;
+  $('mreads').innerHTML=[['Angular velocity ω',fx(b.om)+' <small>rad/s</small>'],['Acceleration α',sig(b.al)+' <small>rad/s²</small>'],[`Time to ${TARGET} rad/s`,fx(tt)+' <small>s</small>'],['Kinetic energy',sig(.5*b.I*b.om**2)+' <small>J</small>'],['Radius of gyration k',sig(Math.sqrt(b.I/S.M))+' <small>m</small>'],['Angular momentum',sig(b.I*b.om)+' <small>kg m²/s</small>']].map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
+  say(SMP?`Red particles are far from the axis and add most to I. Adding m r² for ${NP} particles gives ${sig(SMP.I)} kg m².`:b.om<TARGET?`The torque is speeding up the ${SH[b.s].n.toLowerCase()}. A larger I means a smaller α.`:b.s==='hsph'?'The hollow sphere is a thin shell, drawn cut open. All its mass is at radius R.':`Torque removed at ${TARGET} rad/s. With no torque, ω stays constant.`);
+  const el=$('graph'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  const l=34,r=10,t0=20,bt=22,X=Math.max(4,tt*1.45),x=t=>l+(W-l-r)*Math.min(t,X)/X,y=w=>H-bt-(H-bt-t0)*w/14,st=[.5,1,2,5,10,20,50,100].find(s=>X/s<=7)||200;let o='';
+  for(const w of[0,4,8,12])o+=`<path d="M${l} ${y(w)}H${W-r}" stroke="var(--line)"/><text x="${l-7}" y="${y(w)+5}" text-anchor="end" fill="var(--soft)">${w}</text>`;
+  for(let t=0;t<=X+1e-6;t+=st)if(x(t)<W-52||t===0)o+=`<text x="${x(t)}" y="${H-5}" text-anchor="middle" fill="var(--soft)">${t}</text>`;
+  o+=`<text x="${W-r}" y="${H-5}" text-anchor="end" fill="var(--soft)">t (s)</text><text x="${l}" y="13" fill="var(--ink)" font-weight="700">ω (rad/s): the slope is α</text><path d="M${x(0)} ${y(0)}L${x(tt)} ${y(TARGET)}H${W-r}" stroke="var(--act)" fill="none" stroke-width="2" stroke-dasharray="3 5" opacity=".7"/>`;
+  const t=Math.min(M2.t,X);o+=`<path d="M${x(0)} ${y(0)}L${x(Math.min(t,tt))} ${y(Math.min(TARGET,b.al*t))}${t>tt?`H${x(t)}`:''}" stroke="var(--act)" fill="none" stroke-width="3.5"/><circle cx="${x(t)}" cy="${y(b.om)}" r="5.5" fill="var(--W)"/>`;
+  el.innerHTML=o;
+}
+
+/* ---------- shell ---------- */
+let dirty=true;
+function show(tab){S.tab=tab;for(const t of['banking','inertia']){$(t).hidden=t!==tab;$('tab-'+t).ariaSelected=t===tab}dirty=true;tab==='banking'?bankDraw():inertiaDraw()}
+function playBtns(){for(const b of['b-play','m-play'])$(b).textContent=S.play?'Pause':'Play'}
+function theme(){const k=isDark();if(V1){V1.ground.material.color.set(k?0x3d5c3c:0x86b35f);V1.hemi.intensity=k?.5:.72;V1.sun.intensity=k?.4:.62;V1.sc.fog=new T3.Fog(k?0x33506e:0xdcedf8,45,130)}dirty=true}
+$('tab-banking').onclick=()=>{location.hash='banking';show('banking')};$('tab-inertia').onclick=()=>{location.hash='inertia';show('inertia')};
+const fromHash=()=>{const h=location.hash.slice(1);if((h==='banking'||h==='inertia')&&h!==S.tab)show(h)};addEventListener('hashchange',fromHash);
+$('full').onclick=()=>{const e=document.documentElement;(document.fullscreenElement?document.exitFullscreen():e.requestFullscreen?e.requestFullscreen():Promise.reject()).catch(()=>{$('full').textContent='Press F11'})};
+document.addEventListener('fullscreenchange',()=>$('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen');
+$('b-v').oninput=e=>{S[S.veh].v=+e.target.value;S.set='';$('b-set').value='';bankDraw()};
+for(const k of['car','cyc'])$('veh-'+k).onclick=()=>{if(S.veh===k)return;S.veh=k;S.set='';const i=SETS[k].findIndex(x=>Object.keys(x[1]).every(j=>x[1][j]===S[k][j]));if(i>=0)S.set=i+'';backOnTrack();bankPanel()};
+$('b-set').onchange=e=>{S.set=e.target.value;Object.assign(S[S.veh],SETS[S.veh][+S.set][1]);backOnTrack();bankPanel()};
+$('b-forces').onchange=e=>{S.forces=e.target.checked;dirty=true};$('b-comp').onchange=e=>{S.comp=e.target.checked;fbd()};
+$('b-reset').onclick=()=>{S.set=S.veh==='car'?'1':'0';Object.assign(S[S.veh],SETS[S.veh][+S.set][1]);run.a=-.6;backOnTrack();if(V1){V1.yaw=.35;V1.pit=.62;V1.zoom=1}bankPanel()};
+for(const k of['over','chase'])$('cam-'+k).onclick=()=>{S.cam=k;for(const j of['over','chase'])$('cam-'+j).ariaPressed=j===k;dirty=true};
+$('b-play').onclick=$('m-play').onclick=()=>{S.play=!S.play;playBtns()};
+$('m-restart').onclick=()=>{M2.t=0;S.play=true;playBtns();setMotion();live()};
+$('shapes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.shape=b.dataset.s;inertiaPanel();$('s-'+S.shape).focus()};
+$('m-axis').onchange=e=>{S.ax[S.shape]=+e.target.value;rebuild();inertiaDraw()};
+$('m-pts').onchange=e=>{S.pts=e.target.checked;rebuild();inertiaDraw()};
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();S.play=!S.play;playBtns()}});
+const ro2=new ResizeObserver(()=>{bankDraw();if(!$('inertia').hidden)live();dirty=true});ro2.observe($('fbd'));ro2.observe($('graph'));
+new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+let last=0,acc=0;
+function tick(dt,draw=true){
+  if(S.tab==='banking'){if(S.play)stepRoad(dt);if(V1&&draw)drawRoad(S.play?dt:0)}
+  else{if(S.play){M2.t+=dt;setMotion();acc+=dt;if(acc>.09){acc=0;live()}}if(V2&&draw)drawBodies()}
+}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;tick(dt);requestAnimationFrame(loop)}
+function start(d){
+  if(d&&d.S)Object.assign(S,d.S);
+  try{if(!T3)throw 0;buildRoad();buildInertia()}catch(e){for(const b of['road3d','body3d']){const p=document.createElement('p');p.style.cssText='position:absolute;inset:auto 16px 60px;margin:0;font-weight:700';p.textContent='The 3D view could not load. It needs WebGL and an internet connection. The diagram and all values still work.';$(b).append(p)}if(!V2)V1=V1&&V1.ar?V1:null}
+  theme();bankPanel();inertiaPanel();playBtns();
+  for(const j of['over','chase'])$('cam-'+j).ariaPressed=j===S.cam;
+  fromHash();show(S.tab);if(!self.__hold)requestAnimationFrame(loop);
+}
+window.claude?.hot?.snapshot?.(()=>({S}));
+self.__lab={S,bank,inertia,sampled,SH,CMP,cmpDim,run,M2,tick,start:()=>{},bankPanel,inertiaPanel,show};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
